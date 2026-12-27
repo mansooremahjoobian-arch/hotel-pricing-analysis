@@ -1,0 +1,10 @@
+{
+  "total_bookings": 119390,
+  "canceled_including_no_shows": 44224,
+  "zero_night_bookings": 715,
+  "negative_adr": 1,
+  "completed_bookings": 75166,
+  "eligible_completed_bookings": 74485,
+  "completed_excluded_from_rate": 681,
+  "source_sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06"
+}

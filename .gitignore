@@ -1,0 +1,3 @@
+data/hotels.csv
+*.sqlite
+__pycache__/

@@ -1,44 +1,56 @@
-# Hotel Pricing Analysis
+# Hotel Revenue & Pricing Analytics
 
-How do Friday and Saturday compare with sampled Monday and Tuesday nights on occupancy and room revenue?
+**Business question:** How do cancellation risk and realized room-rate patterns differ across hotel type, lead time and sales channel?
 
-This SQLite case study uses **eight fictional stay dates for one hotel**. No customer or employer data was used.
+A reproducible SQL and Python case study using **119,390 anonymized real hotel reservations** (July 2015–August 2017). The source is academic public data, not employer data.
 
-## Results
+## Key findings
 
-| Nights sampled | Room nights sold | Occupancy | ADR | RevPAR |
-|---|---:|---:|---:|---:|
-| Friday and Saturday | 74 | 92.5% | €117.84 | €109.00 |
-| Monday and Tuesday | 50 | 62.5% | €91.40 | €57.13 |
+| Metric | City hotel | Resort hotel |
+|---|---:|---:|
+| Reservations | 79,330 | 40,060 |
+| Canceled / no-show reservations | 33,102 | 11,122 |
+| Cancellation rate | 41.73% | 27.76% |
+| Night-weighted ADR (eligible completed stays) | 106.50 | 96.78 |
 
-Friday and Saturday had both higher occupancy and a higher average daily rate in this sample. That is a reason to investigate whether the pattern holds over more weeks, with availability, seasonality and events taken into account. This example does not estimate whether raising prices would change demand.
+- Cancellation rates increased with booking lead time in both hotels. At 91+ days, the rate reached 55.74% for the city hotel and 39.44% for the resort hotel.
+- Among city-hotel segments with substantial volume, Groups had a cancellation rate of 68.86% (13,975 bookings), versus 17.33% for Direct (6,093 bookings).
+- These patterns justify investigating booking conditions, lead-time forecasts and channel-specific cancellation risk before changing pricing or inventory policies. They are descriptive associations, not causal estimates.
 
-## Reproduce the analysis
+[**View interactive portfolio dashboard**](https://mansooremahjoobian-arch.github.io/projects/hotel.html)
 
-Run the query below in SQLite. The input is embedded in the query, so no download is needed. Occupancy uses rooms sold divided by rooms available. ADR uses room revenue divided by rooms sold. RevPAR uses room revenue divided by rooms available.
+## Reproduce the results
 
-```sql
-WITH daily_inventory(stay_date, rooms_available, rooms_booked, room_revenue_eur) AS (
-  VALUES
-    ('2026-11-02', 20, 12, 1080), ('2026-11-03', 20, 13, 1170),
-    ('2026-11-06', 20, 17, 1870), ('2026-11-07', 20, 19, 2280),
-    ('2026-11-09', 20, 11,  990), ('2026-11-10', 20, 14, 1330),
-    ('2026-11-13', 20, 18, 2070), ('2026-11-14', 20, 20, 2500)
-),
-classified AS (
-  SELECT *,
-    CASE WHEN strftime('%w', stay_date) IN ('5', '6')
-      THEN 'Fri–Sat' ELSE 'Other sampled nights' END AS night_group
-  FROM daily_inventory
-)
-SELECT
-  night_group,
-  COUNT(*) AS nights,
-  SUM(rooms_booked) AS room_nights_sold,
-  ROUND(100.0 * SUM(rooms_booked) / SUM(rooms_available), 1) AS occupancy_pct,
-  ROUND(1.0 * SUM(room_revenue_eur) / SUM(rooms_booked), 2) AS adr_eur,
-  ROUND(1.0 * SUM(room_revenue_eur) / SUM(rooms_available), 2) AS revpar_eur
-FROM classified
-GROUP BY night_group
-ORDER BY night_group;
+Python 3.9+ (standard library only; SQLite is included).
+
+```bash
+python analyze.py --download
+python -m unittest discover -s tests -v
 ```
+
+The script verifies the downloaded CSV's checksum, imports selected columns into SQLite, runs the SQL views and exports CSV tables. To use a supplied copy: `python analyze.py --data path/to/hotels.csv`.
+
+| Path | Purpose |
+|---|---|
+| `analyze.py` | Download, validation, SQLite import and export |
+| [`sql/analysis.sql`](sql/analysis.sql) | KPI logic: hotel, channel, month and lead time |
+| [`outputs/hotel_summary.csv`](outputs/hotel_summary.csv) | Hotel-level comparison |
+| [`outputs/market_segments.csv`](outputs/market_segments.csv) | Channel breakdown |
+| [`outputs/monthly.csv`](outputs/monthly.csv) | Arrival-month trend |
+| [`outputs/lead_time.csv`](outputs/lead_time.csv) | Lead-time risk |
+| [`outputs/data_quality.json`](outputs/data_quality.json) | Row counts and exclusions |
+| `tests/` | Automated validation of KPI logic |
+| `examples/` | Original eight-date synthetic SQLite exercise |
+
+## Definitions and limitations
+
+- **Cancellation rate:** rows with `is_canceled = 1` divided by all reservation rows; includes no-shows as encoded by the source.
+- **Eligible completed stay:** Check-Out, not canceled, positive nights and nonnegative ADR. There are 75,166 completed reservations and 74,485 eligible for the rate calculations; the 681 remaining completed rows are excluded.
+- **Night-weighted ADR:** sum of booking ADR × stay nights divided by eligible stay nights. Zero ADR is retained. ADR is expressed in the dataset's rate units, with no currency conversion.
+- **Estimated room revenue:** booking ADR × stay nights, summed for eligible completed reservations. It is an approximation, not an audited hotel revenue total.
+- The data does not include daily available room inventory, so occupancy and RevPAR cannot be calculated from this source. Stay nights are not necessarily equivalent to available room-nights.
+- Only two anonymized hotels and a historical observation window are represented. Seasonality, hotel mix, booking conditions and customer mix confound comparisons; the first and last years are partial.
+
+## Source
+
+Nuno Antonio, Ana de Almeida and Luís Nunes, *Hotel booking demand datasets*, Data in Brief 22 (2019), 41–49. [DOI](https://doi.org/10.1016/j.dib.2018.11.126). CC BY 4.0. CSV via [TidyTuesday](https://github.com/rfordatascience/tidytuesday/tree/main/data/2020/2020-02-11). See [source notes](data/README.md). Original data is not redistributed here.

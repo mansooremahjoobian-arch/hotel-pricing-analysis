@@ -1,0 +1,3 @@
+hotel,bookings,canceled_bookings,cancellation_pct,eligible_completed_bookings,booked_nights,estimated_room_revenue,weighted_adr
+City Hotel,79330,33102,41.73,45920,135153,14394410.18,106.5
+Resort Hotel,40060,11122,27.76,28565,119877,11601914.03,96.78
